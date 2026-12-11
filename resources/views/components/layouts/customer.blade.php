@@ -13,6 +13,7 @@
             <a href="/" class="text-xl font-extrabold text-sky-500">Cleaner<span class="text-gray-900">Ship</span></a>
             <div class="flex items-center gap-4">
                 @auth
+                    <a href="{{ route('customer.support.index') }}" class="text-sm font-semibold text-gray-700">Bantuan</a>
                     <a href="{{ route('dashboard') }}" class="text-sm font-semibold text-gray-700">{{ auth()->user()->name ?? 'Akun Saya' }}</a>
                     @if (Route::has('logout'))
                         <form method="POST" action="{{ route('logout') }}">

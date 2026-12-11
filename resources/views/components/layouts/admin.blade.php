@@ -20,6 +20,14 @@
                     <span class="ml-2 rounded-full bg-amber-400 text-slate-900 text-xs font-bold px-2 py-0.5">{{ $menungguVerifikasi }}</span>
                 @endif
             </a>
+                    <a href="{{ route('admin.reports.platform') }}" class="block px-3 py-2 rounded hover:bg-slate-800">Laporan Platform</a>
+                    <a href="{{ route('admin.tickets.index') }}" class="flex items-center justify-between px-3 py-2 rounded hover:bg-slate-800">
+                <span>Pusat Bantuan</span>
+                @php $tiketBaru = \App\Models\SupportTicket::where('status', 'open')->count(); @endphp
+                @if ($tiketBaru > 0)
+                    <span class="ml-2 rounded-full bg-amber-400 text-slate-900 text-xs font-bold px-2 py-0.5">{{ $tiketBaru }}</span>
+                @endif
+            </a>
         </nav>
     </aside>
     <div class="flex-1 flex flex-col min-w-0">

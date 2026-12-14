@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Client extends Model
 {
@@ -25,6 +26,8 @@ class Client extends Model
         'bank_account_number',
         'bank_account_holder',
         'description',
+        'avatar_path',
+        'service_area',
         'service_area',
         'status',
         'rejection_reason',
@@ -56,5 +59,12 @@ class Client extends Model
     public function isActive(): bool
     {
         return in_array(strtolower((string) $this->status), ['active', 'aktif', 'verified'], true);
+    }
+
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar_path
+            ? Storage::disk('public')->url($this->avatar_path)
+            : null;
     }
 }

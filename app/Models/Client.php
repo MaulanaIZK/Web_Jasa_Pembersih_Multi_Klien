@@ -25,6 +25,7 @@ class Client extends Model
         'bank_account_number',
         'bank_account_holder',
         'description',
+        'avatar_path',
         'service_area',
         'status',
         'rejection_reason',

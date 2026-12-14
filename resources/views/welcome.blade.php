@@ -95,8 +95,8 @@
             </div>
             <div class="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm space-y-4">
                 <div class="w-12 h-12 bg-green-100 text-green-600 rounded-xl flex items-center justify-center font-bold text-xl">💳</div>
-                <h3 class="text-xl font-bold text-gray-900">Pembayaran QRIS &amp; Split Ledger</h3>
-                <p class="text-sm text-gray-600 leading-relaxed">Sistem transaksi aman dengan gateway otomatis tanpa biaya tersembunyi.</p>
+                <h3 class="text-xl font-bold text-gray-900">Pembayaran Transfer Bank</h3>
+                <p class="text-sm text-gray-600 leading-relaxed">Bayar lewat transfer bank ke rekening mitra, unggah bukti transfer, lalu pantau status pembayaran hingga terverifikasi.</p>
             </div>
             <div class="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm space-y-4">
                 <div class="w-12 h-12 bg-yellow-100 text-yellow-600 rounded-xl flex items-center justify-center font-bold text-xl">📅</div>

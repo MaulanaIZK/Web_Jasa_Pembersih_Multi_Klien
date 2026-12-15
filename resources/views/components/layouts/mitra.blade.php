@@ -6,7 +6,7 @@
         ['Pesanan', $mitra ? route('client.orders.index', $mitra) : '#', 'client.orders.*', '&#129534;'],
         ['Laporan', $mitra ? route('client.reports.index', $mitra) : '#', 'client.reports.*', '&#128203;'],
         ['Layanan', $mitra ? route('client.services.index', $mitra) : '#', 'client.services.*', '&#129529;'],
-        ['Profile', Route::has('profile.edit') ? route('profile.edit') : '#', 'profile.*', '&#128100;'],
+        ['Profile', route('client.profile.edit'), 'client.profile.*', '&#128100;'],
         ['Pengaturan', '#', 'pengaturan.*', '&#9881;'],
     ];
 @endphp

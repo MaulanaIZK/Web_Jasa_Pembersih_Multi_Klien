@@ -51,6 +51,11 @@ class Client extends Model
         return $this->hasMany(Service::class);
     }
 
+    public function clientOrders(): HasMany
+    {
+        return $this->hasMany(ClientOrder::class);
+    }
+
     public function isPending(): bool
     {
         return strtolower((string) $this->status) === 'pending';

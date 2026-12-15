@@ -25,9 +25,8 @@
         .mp-badge.baru{background:#fff;border:1px solid #38a3ff;color:#0a6fc2}
         .mp-badge.batal{background:#fde0e0;color:#a12020}
         .mp-link-detail{color:#0a84ff;text-decoration:underline}
-        .mp-page{margin-top:16px;font-size:14px}
-        .mp-page nav>div:first-child{display:none}
-        .mp-page span,.mp-page a{padding:4px 10px}
+        .mp-page{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px}
+        .mp-btn.mati{opacity:.4;cursor:default}
     </style>
 
     <div class="mp-head">
@@ -82,5 +81,19 @@
         </tbody>
     </table>
 
-    <div class="mp-page">{{ $daftar->links('pagination::simple-default') }}</div>
+    @if ($daftar->lastPage() > 1)
+        <div class="mp-page">
+            @if ($daftar->onFirstPage())
+                <span class="mp-btn kecil sekunder mati">&larr; Sebelumnya</span>
+            @else
+                <a href="{{ $daftar->previousPageUrl() }}" class="mp-btn kecil sekunder">&larr; Sebelumnya</a>
+            @endif
+            <span class="mp-muted">Halaman {{ $daftar->currentPage() }} dari {{ $daftar->lastPage() }}</span>
+            @if ($daftar->hasMorePages())
+                <a href="{{ $daftar->nextPageUrl() }}" class="mp-btn kecil sekunder">Berikutnya &rarr;</a>
+            @else
+                <span class="mp-btn kecil sekunder mati">Berikutnya &rarr;</span>
+            @endif
+        </div>
+    @endif
 </x-layouts.mitra>

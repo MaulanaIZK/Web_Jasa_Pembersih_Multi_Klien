@@ -13,7 +13,7 @@ use Illuminate\View\View;
 
 class OrderController extends Controller
 {
-    private const TAHAP = ['perlu_dikonfirmasi', 'menunggu_bayar', 'dijadwalkan', 'selesai', 'dibatalkan'];
+    private const TAHAP = ['semua', 'perlu_dikonfirmasi', 'menunggu_bayar', 'dijadwalkan', 'selesai', 'dibatalkan'];
 
     public function clientIndex(Request $request): View
     {

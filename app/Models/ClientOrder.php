@@ -52,6 +52,7 @@ class ClientOrder extends Model
         $sudahBayar = fn (Builder $q) => $q->where('payments.status', 'menunggu_verifikasi');
 
         match ($tahap) {
+            'semua' => $query,
             'menunggu_bayar' => $query->where('status', self::MENUNGGU)->whereDoesntHave('order.payment', $sudahBayar),
             'perlu_dikonfirmasi' => $query->where('status', self::MENUNGGU)->whereHas('order.payment', $sudahBayar),
             'dijadwalkan' => $query->where('status', self::DIKONFIRMASI),

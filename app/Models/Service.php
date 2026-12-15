@@ -14,21 +14,19 @@ class Service extends Model
 
     protected $fillable = [
         'client_id',
-        'category_name',
-        'title',
-        'slug',
+        'name',
+        'category',
         'description',
         'base_price',
-        'estimated_duration_minutes',
-        'is_available',
+        'image_url',
+        'is_active',
     ];
 
     protected function casts(): array
     {
         return [
             'base_price' => 'decimal:2',
-            'estimated_duration_minutes' => 'integer',
-            'is_available' => 'boolean',
+            'is_active' => 'boolean',
         ];
     }
 

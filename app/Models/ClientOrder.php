@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -44,6 +45,19 @@ class ClientOrder extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function scopeTahap(Builder $query, string $tahap): void
+    {
+        $sudahBayar = fn (Builder $q) => $q->where('payments.status', 'menunggu_verifikasi');
+
+        match ($tahap) {
+            'menunggu_bayar' => $query->where('status', self::MENUNGGU)->whereDoesntHave('order.payment', $sudahBayar),
+            'perlu_dikonfirmasi' => $query->where('status', self::MENUNGGU)->whereHas('order.payment', $sudahBayar),
+            'dijadwalkan' => $query->where('status', self::DIKONFIRMASI),
+            'selesai' => $query->where('status', self::SELESAI),
+            'dibatalkan' => $query->where('status', self::DIBATALKAN),
+        };
     }
 
     // Tab di halaman Pesanan client

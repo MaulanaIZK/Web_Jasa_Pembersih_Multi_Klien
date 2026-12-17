@@ -21,7 +21,7 @@
                     <a href="#keunggulan" class="hover:text-blue-600 transition">Keunggulan</a>
                     <a href="#layanan" class="hover:text-blue-600 transition">Katalog Layanan</a>
                     <a href="#cara-kerja" class="hover:text-blue-600 transition">Cara Kerja</a>
-                    <a href="#gabung-mitra" class="hover:text-blue-600 transition">Jadi Mitra</a>
+                    <a href="{{ route('register.client') }}" class="hover:text-blue-600 transition">Jadi Mitra</a>
                 </nav>
             </div>
 
@@ -53,7 +53,7 @@
                     <a href="#layanan" class="bg-blue-500 hover:bg-blue-400 text-white font-extrabold px-8 py-4 rounded-xl shadow-lg transition text-center text-sm">
                         Jelajahi Katalog Layanan
                     </a>
-                    <a href="#gabung-mitra" class="bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold px-8 py-4 rounded-xl transition text-center text-sm">
+                    <a href="{{ route('register.client') }}" class="bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold px-8 py-4 rounded-xl transition text-center text-sm">
                         Daftarkan Mitra Jasa Anda
                     </a>
                 </div>

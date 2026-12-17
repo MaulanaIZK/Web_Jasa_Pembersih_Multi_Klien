@@ -83,10 +83,27 @@ class ReportTest extends TestCase
             ->assertSee('Rp 150.000');
     }
 
-    public function test_non_admin_cannot_open_platform_report(): void
+    public function test_admin_can_download_csv_and_open_print_view(): void
     {
-        $this->actingAs($this->user('customer', 'c@test.id'))
-            ->get(route('admin.reports.platform'))->assertForbidden();
+        $admin = $this->user('admin', 'admin@test.id');
+        [, $client] = $this->client('mitra@test.id');
+        $this->clientOrder($client, 150000);
+
+        $csv = $this->actingAs($admin)->get(route('admin.reports.platform.csv'));
+        $csv->assertOk();
+        $this->assertStringContainsString('Laporan Platform CleanerShip', $csv->streamedContent());
+
+        $this->actingAs($admin)->get(route('admin.reports.platform.print'))
+            ->assertOk()->assertSee('Simpan sebagai PDF');
+    }
+
+    public function test_non_admin_cannot_open_platform_report_or_exports(): void
+    {
+        $customer = $this->user('customer', 'c@test.id');
+
+        $this->actingAs($customer)->get(route('admin.reports.platform'))->assertForbidden();
+        $this->actingAs($customer)->get(route('admin.reports.platform.csv'))->assertForbidden();
+        $this->actingAs($customer)->get(route('admin.reports.platform.print'))->assertForbidden();
     }
 
     public function test_client_report_only_counts_own_orders(): void
@@ -102,12 +119,34 @@ class ReportTest extends TestCase
             ->assertDontSee('777.000');
     }
 
+    public function test_client_report_shows_average_value_and_peak_hours(): void
+    {
+        [$user, $client] = $this->client('a@test.id');
+        $this->clientOrder($client, 100000);
+        $this->clientOrder($client, 50000);
+
+        $this->actingAs($user)->get(route('client.reports.index'))
+            ->assertOk()
+            ->assertSee('Rp 75.000')
+            ->assertSee('Jam sibuk');
+    }
+
+    public function test_client_report_shows_suggestions_when_no_data(): void
+    {
+        [$user] = $this->client('a@test.id');
+
+        $this->actingAs($user)->get(route('client.reports.index'))
+            ->assertOk()
+            ->assertSee('Belum ada pesanan pada periode ini')
+            ->assertSee('Bulan lalu');
+    }
+
     public function test_client_csv_export_contains_only_own_rows(): void
     {
         [$userA, $clientA] = $this->client('a@test.id');
         [, $clientB] = $this->client('b@test.id');
-        $own = $this->clientOrder($clientA, 100000);
-        $other = $this->clientOrder($clientB, 777000);
+        $this->clientOrder($clientA, 100000);
+        $this->clientOrder($clientB, 777000);
 
         $response = $this->actingAs($userA)->post(route('client.reports.export'), [
             'from' => now()->subDay()->toDateString(),
@@ -117,8 +156,27 @@ class ReportTest extends TestCase
         $response->assertOk();
         $csv = $response->streamedContent();
         $this->assertStringContainsString('client_order_id', $csv);
-        $this->assertStringContainsString((string) 100000, $csv);
-        $this->asser9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8('777000', $csv);
+        $this->assertStringContainsString('100000', $csv);
+        $this->assertStringNotContainsString('777000', $csv);
+    }
+
+    public function test_client_export_rejects_range_longer_than_12_months(): void
+    {
+        [$user] = $this->client('a@test.id');
+
+        $this->actingAs($user)->post(route('client.reports.export'), [
+            'from' => now()->subMonths(14)->toDateString(),
+            'to' => now()->toDateString(),
+        ])->assertSessionHasErrors('to');
+    }
+
+    public function test_client_print_view_opens(): void
+    {
+        [$user, $client] = $this->client('a@test.id');
+        $this->clientOrder($client, 100000);
+
+        $this->actingAs($user)->get(route('client.reports.print'))
+            ->assertOk()->assertSee('Simpan sebagai PDF');
     }
 
     public function test_non_client_cannot_use_client_report(): void

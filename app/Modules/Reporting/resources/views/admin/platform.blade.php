@@ -26,6 +26,13 @@
       </form>
     </div>
 
+        <div class="flex flex-wrap gap-2">
+      <a href="{{ route('admin.reports.platform.csv', ['from' => $from->toDateString(), 'to' => $to->toDateString()]) }}"
+         class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold px-4 py-2 rounded-lg">Unduh CSV</a>
+      <a href="{{ route('admin.reports.platform.print', ['from' => $from->toDateString(), 'to' => $to->toDateString()]) }}" target="_blank"
+         class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-sm font-bold px-4 py-2 rounded-lg">Cetak / Simpan PDF</a>
+    </div>
+
     @if ($errors->any())
       <div class="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">{{ $errors->first() }}</div>
     @endif

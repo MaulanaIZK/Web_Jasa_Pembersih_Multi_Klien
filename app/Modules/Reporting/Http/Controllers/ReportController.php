@@ -16,15 +16,116 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
+    private const LABEL_PESANAN = [
+        'draft' => 'Draft', 'menunggu_pembayaran' => 'Menunggu pembayaran', 'dikonfirmasi' => 'Dikonfirmasi',
+        'selesai' => 'Selesai', 'dibatalkan' => 'Dibatalkan',
+    ];
+
+    private const LABEL_BAYAR = [
+        'menunggu_verifikasi' => 'Menunggu verifikasi', 'terverifikasi' => 'Terverifikasi',
+        'ditolak' => 'Ditolak', 'kedaluwarsa' => 'Kedaluwarsa',
+    ];
+
+    private const LABEL_LEDGER = [
+        'credit' => 'Kredit', 'debit' => 'Debit', 'hold' => 'Ditahan', 'release' => 'Dilepas', 'reversal' => 'Pembalik',
+    ];
+
     // ---------------------------------------------------------------
-    // ADMIN: laporan platform
+    // ADMIN: laporan platform (tampilan, CSV, cetak/PDF)
     // ---------------------------------------------------------------
 
     public function adminOverview(Request $request): View
     {
+        return view('reporting::admin.platform', $this->platformData($request));
+    }
+
+    public function adminCsv(Request $request): StreamedResponse
+    {
+        $d = $this->platformData($request);
+        $filename = 'laporan-platform-'.$d['from']->format('Ymd').'-'.$d['to']->format('Ymd').'.csv';
+
+        return response()->streamDownload(function () use ($d): void {
+            $out = fopen('php://output', 'wb');
+            if ($out === false) {
+                return;
+            }
+
+            $tulis = function (array $baris) use ($out): void {
+                fputcsv($out, $baris, ',', '"', '');
+            };
+            $kosong = function () use ($out): void {
+                fwrite($out, "\n");
+            };
+
+            fwrite($out, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8
+
+            $tulis(['Laporan Platform CleanerShip']);
+            $tulis(['Periode', $d['from']->format('Y-m-d').' s.d. '.$d['to']->format('Y-m-d')]);
+            $kosong();
+
+            $tulis(['RINGKASAN']);
+            $tulis(['Pesanan dibuat', $d['ringkas']['pesanan_dibuat']]);
+            $tulis(['Pesanan selesai', $d['ringkas']['pesanan_selesai']]);
+            $tulis(['Nilai pesanan selesai (Rp)', $d['ringkas']['nilai_pesanan_selesai']]);
+            $tulis(['Pembayaran terverifikasi (Rp)', $d['ringkas']['pembayaran_terverifikasi']]);
+            $tulis(['Pembayaran menunggu verifikasi (jumlah)', $d['ringkas']['pembayaran_menunggu']]);
+            $tulis(['Mitra aktif', $d['ringkas']['mitra_aktif']]);
+            $kosong();
+
+            $tulis(['PESANAN MENURUT STATUS']);
+            $tulis(['Status', 'Jumlah', 'Nilai (Rp)']);
+            foreach (self::LABEL_PESANAN as $kode => $label) {
+                $tulis([$label, (int) ($d['ordersByStatus'][$kode]->total ?? 0), (int) ($d['ordersByStatus'][$kode]->nilai ?? 0)]);
+            }
+            $kosong();
+
+            $tulis(['PEMBAYARAN MENURUT STATUS']);
+            $tulis(['Status', 'Jumlah', 'Nilai (Rp)']);
+            foreach (self::LABEL_BAYAR as $kode => $label) {
+                $tulis([$label, (int) ($d['paymentsByStatus'][$kode]->total ?? 0), (int) ($d['paymentsByStatus'][$kode]->nilai ?? 0)]);
+            }
+            $kosong();
+
+            $tulis(['RINGKASAN LEDGER']);
+            $tulis(['Tipe', 'Jumlah entri', 'Nilai (Rp)']);
+            foreach (self::LABEL_LEDGER as $kode => $label) {
+                $tulis([$label, (int) ($d['ledgerByType'][$kode]->total ?? 0), (int) ($d['ledgerByType'][$kode]->nilai ?? 0)]);
+            }
+            $kosong();
+
+            $tulis(['PER MITRA (berdasarkan tanggal pesanan masuk)']);
+            $tulis(['Mitra', 'Pesanan', 'Selesai', 'Nilai selesai (Rp)']);
+            foreach ($d['perMitra'] as $m) {
+                $tulis([$this->safeCsv((string) $m->business_name), (int) $m->total_pesanan, (int) $m->pesanan_selesai, (int) $m->nilai_selesai]);
+            }
+            $kosong();
+
+            $tulis(['PESANAN DIBUAT PER HARI']);
+            $tulis(['Tanggal', 'Jumlah']);
+            foreach ($d['harian'] as $h) {
+                $tulis([$h->tanggal, (int) $h->total]);
+            }
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function adminPrint(Request $request): View
+    {
+        return view('reporting::admin.print', $this->platformData($request) + [
+            'dicetakOleh' => $request->user()->name,
+            'dicetakPada' => CarbonImmutable::now(),
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function platformData(Request $request): array
+    {
         [$from, $until, $to] = $this->range($request);
 
-        // Semua laporan memakai basis tanggal created_at, rentang setengah terbuka [from, until).
+        // Basis tanggal created_at, rentang setengah terbuka [from, until).
         $inRange = fn ($q) => $q->where('created_at', '>=', $from)->where('created_at', '<', $until);
 
         $ordersByStatus = $inRange(Order::query())
@@ -66,7 +167,7 @@ class ReportController extends Controller
             'mitra_aktif' => Client::query()->whereIn('status', ['active', 'aktif', 'verified'])->count(),
         ];
 
-        return view('reporting::admin.platform', [
+        return [
             'from' => $from,
             'to' => $to,
             'ringkas' => $ringkas,
@@ -75,14 +176,68 @@ class ReportController extends Controller
             'ledgerByType' => $ledgerByType,
             'perMitra' => $perMitra,
             'harian' => $harian,
-        ]);
+        ];
     }
 
     // ---------------------------------------------------------------
-    // MITRA: laporan omset sendiri
+    // MITRA: laporan omset sendiri (tampilan, CSV, cetak/PDF)
     // ---------------------------------------------------------------
 
     public function index(Request $request): View
+    {
+        return view('reporting::client.index', $this->clientData($request));
+    }
+
+    public function print(Request $request): View
+    {
+        return view('reporting::client.print', $this->clientData($request) + [
+            'dicetakOleh' => $request->user()->name,
+            'dicetakPada' => CarbonImmutable::now(),
+        ]);
+    }
+
+    /**
+     * Ekspor CSV pesanan milik mitra yang login. client_id dari akun, bukan dari input.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $client = $this->currentClient($request);
+        [$from, $until, $to] = $this->range($request);
+
+        $filename = 'laporan-'.$client->slug.'-'.$from->format('Ymd').'-'.$to->format('Ymd').'.csv';
+
+        return response()->streamDownload(function () use ($client, $from, $until): void {
+            $out = fopen('php://output', 'wb');
+            if ($out === false) {
+                return;
+            }
+
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['tanggal', 'client_order_id', 'order_id', 'status', 'subtotal'], ',', '"', '');
+
+            ClientOrder::query()
+                ->where('client_id', $client->id)
+                ->where('created_at', '>=', $from)
+                ->where('created_at', '<', $until)
+                ->lazyById(500)
+                ->each(function ($row) use ($out): void {
+                    fputcsv($out, [
+                        $row->created_at?->format('Y-m-d H:i'),
+                        $row->id,
+                        $row->order_id,
+                        $this->safeCsv((string) $row->status),
+                        (int) $row->subtotal,
+                    ], ',', '"', '');
+                });
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function clientData(Request $request): array
     {
         $client = $this->currentClient($request);
         [$from, $until, $to] = $this->range($request);
@@ -112,52 +267,14 @@ class ReportController extends Controller
             ->limit(5)
             ->get();
 
-        return view('reporting::client.index', [
+        return [
             'client' => $client,
             'from' => $from,
             'to' => $to,
             'byStatus' => $byStatus,
             'harian' => $harian,
             'layananTeratas' => $layananTeratas,
-        ]);
-    }
-
-    /**
-     * Ekspor CSV pesanan milik mitra yang login. client_id dari akun, bukan dari input.
-     */
-    public function export(Request $request): StreamedResponse
-    {
-        $client = $this->currentClient($request);
-        [$from, $until, $to] = $this->range($request);
-
-        $filename = 'laporan-'.$client->slug.'-'.$from->format('Ymd').'-'.$to->format('Ymd').'.csv';
-
-        return response()->streamDownload(function () use ($client, $from, $until): void {
-            $out = fopen('php://output', 'wb');
-            if ($out === false) {
-                return;
-            }
-
-            fwrite($out, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8
-            fputcsv($out, ['tanggal', 'client_order_id', 'order_id', 'status', 'subtotal'], ',', '"', '');
-
-            ClientOrder::query()
-                ->where('client_id', $client->id)
-                ->where('created_at', '>=', $from)
-                ->where('created_at', '<', $until)
-                ->lazyById(500)
-                ->each(function ($row) use ($out): void {
-                    fputcsv($out, [
-                        $row->created_at?->format('Y-m-d H:i'),
-                        $row->id,
-                        $row->order_id,
-                        $this->safeCsv((string) $row->status),
-                        (int) $row->subtotal,
-                    ], ',', '"', '');
-                });
-
-            fclose($out);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        ];
     }
 
     // ---------------------------------------------------------------

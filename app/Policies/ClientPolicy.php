@@ -8,25 +8,23 @@ use App\Models\User;
 class ClientPolicy
 {
     /**
-     * Determine whether the user can view any models.
+     * Daftar semua mitra (hanya admin)
      */
     public function viewAny(User $user): bool
     {
-        return false;
+        return $user->isAdmin();
     }
 
     /**
-     * Client hanya boleh melihat profil usahanya sendiri.
+     * Admin boleh melihat semua mitra; Client hanya boleh melihat profil usahanya sendiri.
      */
     public function view(User $user, Client $client): bool
     {
-        return $user->role === 'client'
-            && $user->client !== null
-            && (int) $user->client->id === (int) $client->id;
+        return $user->isAdmin() || $this->isOwner($user, $client);
     }
 
     /**
-     * Determine whether the user can create models.
+     * Pendaftaran mitra bersifat publik, jadi tidak dicek lewat policy
      */
     public function create(User $user): bool
     {
@@ -42,11 +40,11 @@ class ClientPolicy
     }
 
     /**
-     * Determine whether the user can delete the model.
+     * Admin boleh menghapus mitra manapun; Client hanya boleh menghapus akunnya sendiri.
      */
     public function delete(User $user, Client $client): bool
     {
-        return false;
+        return $this->view($user, $client);
     }
 
     /**
@@ -63,5 +61,12 @@ class ClientPolicy
     public function forceDelete(User $user, Client $client): bool
     {
         return false;
+    }
+
+    private function isOwner(User $user, Client $client): bool
+    {
+        return $user->role === 'client'
+            && $user->client !== null
+            && (int) $user->client->id === (int) $client->id;
     }
 }

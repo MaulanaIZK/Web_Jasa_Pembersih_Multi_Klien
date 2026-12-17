@@ -28,7 +28,6 @@ class Client extends Model
         'description',
         'avatar_path',
         'service_area',
-        'service_area',
         'status',
         'rejection_reason',
         'reviewed_at',
